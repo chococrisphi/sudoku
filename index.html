@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sudoku del ciruelo</title>
+<meta name="claude:search" content="Juego de sudoku en español con tres niveles: fácil, medio y difícil. Se rellena la cuadrícula de 9 por 9 con el ratón, el dedo o el teclado, con notas y deshacer. Un botón muestra u oculta si los números colocados están bien o mal. Fondo rosa con una rama de ciruelo que florece al avanzar. Puzle numérico, pasatiempo.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f6b6c6,#2c0f27);--ink:light-dark(#3b1030,#fde6ee);
+--board:light-dark(#fff,#431c3b);--given:light-dark(#fdeaf0,#532748);--line:light-dark(#e3b3c4,#75466a);--thick:light-dark(#3b1030,#f0a9bf);
+--mine:light-dark(#4a35c9,#c3b8ff);--peer:light-dark(#f8d9e3,#5f3055);--same:light-dark(#d9d2ff,#5a4a9c);--sel:light-dark(#ffe27a,#8b6a12);
+--ok:light-dark(#cdf0e4,#14564a);--okt:light-dark(#05614c,#a5f3dc);--bad:light-dark(#ffcdc4,#8c2418);--badt:light-dark(#b3200c,#ffd9d1);
+--btn:light-dark(#fff,#532748);--strong:light-dark(#3b1030,#fbc3d2);--onstrong:light-dark(#fff,#2c0f27);
+--wood:light-dark(#6d3350,#8f5575);--petal:light-dark(#fff,#fbc3d2);--heart:light-dark(#d81e5b,#d81e5b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:500 16px/1.45 "Zen Maru Gothic","Hiragino Maru Gothic ProN","Trebuchet MS",sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--mine);outline-offset:2px}
+.wrap{width:min(100%,920px);margin:auto;padding:0 16px 32px}
+header{position:relative;height:clamp(104px,17vh,150px);display:flex;align-items:end;padding-bottom:16px}
+h1{margin:0;font-size:clamp(34px,7vw,50px);line-height:1.05;font-weight:900}
+header svg{position:absolute;right:-16px;top:0;height:100%;width:min(66%,520px);overflow:visible;pointer-events:none}
+.fl{transform:scale(.22);transform-box:fill-box;transform-origin:center;transition:transform .6s cubic-bezier(.3,1.6,.5,1)}
+.fl.open{transform:none}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(210px,270px);gap:24px;align-items:start}
+.play{width:min(100%,max(340px,calc(100vh - 235px)));justify-self:end}
+.info{display:flex;justify-content:space-between;margin-bottom:8px;font-weight:700;font-variant-numeric:tabular-nums}
+#board{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));border:3px solid var(--thick);border-radius:12px;overflow:hidden;background:var(--line);gap:1px;container-type:inline-size}
+.c{position:relative;aspect-ratio:1;padding:0;background:var(--board);color:var(--mine);font-size:6.4cqw;font-weight:700;line-height:1;display:grid;place-items:center}
+.c.g{background:var(--given);color:var(--ink);font-weight:900}
+#board{position:relative}#board::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;--l:calc(33.333% - 1.5px),var(--thick) 0 calc(33.333% + 1.5px),#0000 0 calc(66.667% - 1.5px),var(--thick) 0 calc(66.667% + 1.5px),#0000 0;background:linear-gradient(90deg,#0000 var(--l)),linear-gradient(#0000 var(--l))}
+.c.peer{background:var(--peer)}.c.same{background:var(--same)}
+.c.ok{background:var(--ok);color:var(--okt)}.c.bad{background:var(--bad);color:var(--badt)}
+.c.sel{background:var(--sel)}
+.c.ok::after,.c.bad::after{position:absolute;right:7%;top:6%;font-size:2.7cqw;font-weight:900;content:"✓"}.c.bad::after{content:"✕"}
+.c:focus-visible{outline-offset:-3px;z-index:2}
+.nt{position:absolute;inset:6%;display:grid;grid-template-columns:repeat(3,1fr);place-items:center;font-size:2.7cqw;font-weight:700;color:var(--ink)}
+.side{display:grid;gap:12px}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.lv{background:var(--btn);border-radius:14px;padding:4px;gap:4px}
+.row button,.big{min-height:46px;border-radius:12px;background:var(--btn);font-weight:700;padding:4px 6px}
+.lv button{min-height:44px;border-radius:10px;background:none}
+button[aria-pressed=true]{background:var(--strong)!important;color:var(--onstrong)}
+#pad button{font-size:25px;font-weight:900;line-height:1;padding:9px 0 7px}
+#pad small{display:block;font-size:13px;font-weight:500;margin-top:3px}
+#pad .done{opacity:.4}
+.big{width:100%;padding:10px}
+#check{border:2px solid var(--strong)}
+#msg{margin:0;min-height:1.45em;font-weight:700}
+#msg:empty{display:none}
+.win .c{animation:pop .5s calc(var(--d)*35ms) both}
+@keyframes pop{50%{transform:scale(.72)}}
+@media(hover:hover){.row button:hover,.big:hover{filter:brightness(.95)}}
+@media(max-width:639px){main{grid-template-columns:minmax(0,1fr);gap:14px}.play{justify-self:center}.levels{order:-1}
+header{height:92px;padding-bottom:12px}#pad{grid-template-columns:repeat(9,minmax(0,1fr));gap:4px}#pad button{font-size:22px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>Sudoku</h1>
+<svg viewBox="0 0 520 150" preserveAspectRatio="xMaxYMin meet" aria-hidden="true">
+<g fill="none" stroke="var(--wood)" stroke-linecap="round"><path d="M560 14C470 22 420 62 330 66S180 92 96 74" stroke-width="11"/><path d="M430 45C400 30 372 26 338 12M300 69C270 92 246 108 206 124M190 80C160 62 140 46 104 38M470 28C462 66 440 92 400 116" stroke-width="6"/></g>
+<g id="tree"></g>
+</svg>
+</header>
+<main>
+<section class="play" aria-label="Tablero">
+<div class="info"><span id="left"></span><span id="time" aria-label="Tiempo"></span></div>
+<div id="board"></div>
+</section>
+<section class="side" aria-label="Controles">
+<div class="row lv levels" id="levels" role="group" aria-label="Nivel">
+<button id="lv-facil" data-l="facil">Fácil</button><button id="lv-medio" data-l="medio">Medio</button><button id="lv-dificil" data-l="dificil">Difícil</button>
+</div>
+<div class="row" id="pad"></div>
+<div class="row">
+<button id="notes" aria-pressed="false">Notas</button><button id="erase">Borrar</button><button id="undo">Deshacer</button>
+</div>
+<button class="big" id="check"></button>
+<p id="msg" role="status"></p>
+<button class="big" id="new">Nueva partida</button>
+</section>
+</main>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id), KEY='sudoku-ciruelo-1', R=[...Array(81).keys()], D=[1,2,3,4,5,6,7,8,9];
+
+/* ---------- Generador: cada sudoku se puede resolver con lógica, así que tiene solución única ---------- */
+const units=[];
+for(const k of R.slice(0,9)){
+  units.push(R.filter(i=>(i/9|0)===k),R.filter(i=>i%9===k),R.filter(i=>(i/27|0)*3+(i%9/3|0)===k));
+}
+const unitsOf=R.map(i=>units.filter(u=>u.includes(i)));
+const peers=R.map(i=>[...new Set(unitsOf[i].flat())].filter(j=>j!==i));
+const bits=m=>{let n=0;while(m){m&=m-1;n++}return n};
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const candidates=(v,i)=>peers[i].reduce((m,j)=>v[j]?m&~(1<<v[j]):m,1022);
+
+function fullGrid(){
+  const v=Array(81).fill(0);
+  const go=()=>{
+    let best=-1,bm=0,bn=10;
+    for(const i of R)if(!v[i]){const m=candidates(v,i),n=bits(m);if(n<bn){best=i;bm=m;bn=n;if(n<2)break}}
+    if(best<0)return true;
+    for(const d of shuffle([...D]))if(bm>>d&1){v[best]=d;if(go())return true}
+    v[best]=0;return false;
+  };
+  go();return v;
+}
+
+/* adv=false: solo números únicos. adv=true: además candidatos bloqueados y parejas. */
+function solvable(grid,adv){
+  const v=[...grid],c=R.map(i=>v[i]?0:candidates(v,i));
+  let left=v.filter(x=>!x).length;
+  const put=(i,d)=>{v[i]=d;c[i]=0;left--;for(const j of peers[i])c[j]&=~(1<<d)};
+  const cut=(cells,mask)=>{let hit=false;for(const i of cells)if(c[i]&mask){c[i]&=~mask;hit=true}return hit};
+  while(left){
+    let moved=false;
+    for(const i of R)if(c[i]&&bits(c[i])===1){put(i,Math.log2(c[i]));moved=true}
+    for(const u of units)for(const d of D){const p=u.filter(i=>c[i]>>d&1);if(p.length===1){put(p[0],d);moved=true}}
+    if(moved)continue;
+    if(!adv)return false;
+    for(const u of units){
+      const at=D.map(d=>u.filter(i=>c[i]>>d&1));
+      D.forEach((d,k)=>{
+        const p=at[k];
+        if(p.length===2||p.length===3)for(const w of unitsOf[p[0]])
+          if(w!==u&&p.every(i=>w.includes(i))&&cut(w.filter(i=>!p.includes(i)),1<<d))moved=true;
+        if(p.length===2)for(let q=k+1;q<9;q++)
+          if(at[q].length===2&&at[q][0]===p[0]&&at[q][1]===p[1]&&cut(p,1022&~(1<<d|1<<D[q])))moved=true;
+      });
+      for(const i of u)if(bits(c[i])===2){
+        const j=u.find(x=>x!==i&&c[x]===c[i]);
+        if(j!==undefined&&cut(u.filter(x=>x!==i&&x!==j),c[i]))moved=true;
+      }
+    }
+    if(!moved)return false;
+  }
+  return true;
+}
+
+const LEVELS={facil:{clues:42,adv:false},medio:{clues:32,adv:false},dificil:{clues:24,adv:true}};
+function generate(level){
+  const {clues,adv}=LEVELS[level];let p,s;
+  for(let t=0;t<40;t++){
+    s=fullGrid();p=[...s];let n=81;
+    for(const i of shuffle(R.slice(0,41))){
+      const pair=[...new Set([i,80-i])];
+      if(n-pair.length<clues)continue;
+      for(const x of pair)p[x]=0;
+      if(solvable(p,adv))n-=pair.length;else for(const x of pair)p[x]=s[x];
+    }
+    /* El difícil debe exigir algo más que números únicos; el medio, quedarse cerca de su objetivo. */
+    if(adv?n<=29&&!solvable(p,false):n<=clues+2)break;
+  }
+  return {p,s,v:[...p],n:Array(81).fill(0),t:0,h:[]};
+}
+
+/* ---------- Estado ---------- */
+let st={level:'facil',show:false,games:{}},sel=40,notes=false,sure=0;
+const game=()=>st.games[st.level]??=generate(st.level);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch{}};
+const full=g=>g.v.every(Boolean), won=g=>st.show&&g.v.every((x,i)=>x===g.s[i]);
+const clock=t=>{const h=t/3600|0,m=(t/60|0)%60,s=String(t%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${s}`:`${m}:${s}`};
+
+/* ---------- Dibujo ---------- */
+$('board').innerHTML=R.map(i=>`<button class="c" data-i="${i}" style="--d:${(i/9|0)+i%9}"></button>`).join('');
+$('pad').innerHTML=D.map(d=>`<button data-d="${d}">${d}<small></small></button>`).join('');
+const spots=[[96,74,19],[104,38,14],[150,62,13],[206,124,17],[246,104,12],[262,72,16],[338,12,16],[352,62,20],[400,116,18],[392,30,12],[440,86,13],[452,34,20]];
+$('tree').innerHTML=spots.map(([x,y,r])=>`<g transform="translate(${x} ${y})"><g class="fl">${[0,72,144,216,288].map(a=>`<circle r="${r*.56}" cy="${-r*.6}" transform="rotate(${a})" fill="var(--petal)"/>`).join('')}<circle r="${r*.3}" fill="var(--heart)"/></g></g>`).join('');
+const cells=[...$('board').children],pad=[...$('pad').children],flowers=[...document.querySelectorAll('.fl')];
+
+function draw(){
+  const g=game(),cur=g.v[sel],win=won(g);
+  let ok=0,bad=0;
+  cells.forEach((el,i)=>{
+    const x=g.v[i],given=!!g.p[i],mark=st.show&&x&&!given?(x===g.s[i]?'ok':'bad'):'';
+    if(mark==='ok')ok++;if(mark==='bad')bad++;
+    const cls=['c'];
+    if(given)cls.push('g');
+    if(!win){if(i===sel)cls.push('sel');else if(cur&&x===cur)cls.push('same');else if(peers[sel].includes(i))cls.push('peer')}
+    if(mark)cls.push(mark);
+    el.className=cls.join(' ');
+    el.tabIndex=i===sel?0:-1;
+    el.innerHTML=x||(g.n[i]?`<span class="nt">${D.map(d=>`<span>${g.n[i]>>d&1?d:''}</span>`).join('')}</span>`:'');
+    const nt=D.filter(d=>g.n[i]>>d&1).join(' ');
+    el.setAttribute('aria-label',`Fila ${(i/9|0)+1}, columna ${i%9+1}: ${x?x+(given?', fijo':''):nt?'notas '+nt:'vacía'}${mark?(mark==='ok'?', bien':', mal'):''}`);
+  });
+  pad.forEach((el,k)=>{
+    const r=Math.max(0,9-g.v.filter(x=>x===k+1).length);
+    el.lastChild.textContent=r;el.classList.toggle('done',!r);el.setAttribute('aria-label',`${k+1}, faltan ${r}`);
+  });
+  const blanks=g.p.filter(x=>!x).length,left=g.v.filter(x=>!x).length;
+  $('left').textContent=left===1?'Queda 1 casilla':left?`Quedan ${left} casillas`:'Tablero lleno';
+  flowers.forEach((f,k)=>f.classList.toggle('open',(blanks-left)/blanks>=(k+1)/flowers.length));
+  for(const b of $('levels').children)b.setAttribute('aria-pressed',b.dataset.l===st.level);
+  $('notes').setAttribute('aria-pressed',notes);
+  $('undo').disabled=!g.h.length;$('undo').style.opacity=g.h.length?1:.5;
+  $('check').textContent=st.show?'Ocultar aciertos y errores':'Mostrar aciertos y errores';
+  $('new').textContent=sure?'¿Seguro? Pulsa otra vez':'Nueva partida';
+  $('board').classList.toggle('win',win);
+  /* Con la comprobación oculta el mensaje es el mismo esté bien o mal. */
+  const msg=win?`¡Resuelto en ${clock(g.t)}!`:st.show?(ok+bad?`${ok} bien, ${bad} mal`:'Aún no has puesto números'):left?'':'Has llenado el tablero. Muestra los aciertos para comprobarlo.';
+  if($('msg').textContent!==msg)$('msg').textContent=msg;
+  $('time').textContent=clock(g.t);
+}
+const update=()=>{draw();save()};
+
+/* ---------- Jugadas ---------- */
+function change(list){
+  const g=game();
+  g.h.push(list.map(([i])=>[i,g.v[i],g.n[i]]));if(g.h.length>300)g.h.shift();
+  for(const [i,v,n] of list){g.v[i]=v;g.n[i]=n}
+  update();
+}
+function enter(d){
+  const g=game();sure=0;
+  if(g.p[sel]||won(g))return draw();
+  if(notes){if(!g.v[sel])change([[sel,0,g.n[sel]^1<<d]]);return}
+  if(g.v[sel]===d)return change([[sel,0,0]]);
+  change([[sel,d,0],...peers[sel].filter(j=>g.n[j]>>d&1).map(j=>[j,g.v[j],g.n[j]&~(1<<d)])]);
+}
+function erase(){const g=game();sure=0;if(!g.p[sel]&&!won(g)&&(g.v[sel]||g.n[sel]))change([[sel,0,0]])}
+function undo(){const g=game(),h=g.h.pop();sure=0;if(!h)return;for(const [i,v,n] of h){g.v[i]=v;g.n[i]=n}sel=h[0][0];update()}
+function pick(i,focus){sel=i;sure=0;draw();if(focus)cells[i].focus()}
+
+$('board').onclick=e=>{const b=e.target.closest('.c');if(b)pick(+b.dataset.i,true)};
+$('pad').onclick=e=>{const b=e.target.closest('button');if(b)enter(+b.dataset.d)};
+$('levels').onclick=e=>{const b=e.target.closest('button');if(b){st.level=b.dataset.l;sure=0;update()}};
+$('notes').onclick=()=>{notes=!notes;draw()};
+$('erase').onclick=erase;
+$('undo').onclick=undo;
+$('check').onclick=()=>{st.show=!st.show;sure=0;update()};
+$('new').onclick=()=>{
+  const g=game();
+  if(g.h.length&&!won(g)&&!sure){sure=1;return draw()}
+  sure=0;st.games[st.level]=generate(st.level);update();
+};
+addEventListener('keydown',e=>{
+  const k=e.key.toLowerCase();
+  if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();return undo()}
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  const x=sel%9,y=sel/9|0,to={arrowleft:[(x+8)%9,y],arrowright:[(x+1)%9,y],arrowup:[x,(y+8)%9],arrowdown:[x,(y+1)%9]}[k];
+  if(to){e.preventDefault();pick(to[1]*9+to[0],true)}
+  else if(/^[1-9]$/.test(k))enter(+k);
+  else if(k==='backspace'||k==='delete'||k==='0'){e.preventDefault();erase()}
+  else if(k==='n'){notes=!notes;draw()}
+});
+/* El reloj se detiene con el tablero lleno, esté bien o mal. */
+setInterval(()=>{const g=game();if(document.hidden||full(g))return;g.t++;$('time').textContent=clock(g.t);if(g.t%5===0)save()},1000);
+
+/* ---------- Arranque ---------- */
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({st,sel,notes}));
+function start(d){
+  try{const s=d?.st??JSON.parse(localStorage.getItem(KEY));if(s?.games&&LEVELS[s.level])st=s}catch{}
+  if(d?.st){sel=d.sel;notes=d.notes}
+  else{const e=game().v.indexOf(0);if(e>=0)sel=e}
+  update();
+}
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+</body>
+</html>
